@@ -51,17 +51,17 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - platform: 'macos-14'
+                    - platform: 'macos-15-intel'
                       target: 'aarch64-apple-darwin x86_64-apple-darwin'
                       rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
                       args: '--target universal-apple-darwin'
                       enabled: ${{ github.event.inputs.build_macos_universal == 'true' }}
-                    - platform: 'macos-14'
+                    - platform: 'macos-15'
                       target: 'aarch64-apple-darwin'
                       rust_targets: 'aarch64-apple-darwin'
                       args: '--target aarch64-apple-darwin'
                       enabled: ${{ github.event.inputs.build_macos_aarch64 == 'true' }}
-                    - platform: 'macos-14'
+                    - platform: 'macos-15-intel'
                       target: 'x86_64-apple-darwin'
                       rust_targets: 'x86_64-apple-darwin'
                       args: '--target x86_64-apple-darwin'

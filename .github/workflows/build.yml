@@ -3,6 +3,11 @@ name: Release
 on:
     workflow_dispatch:
         inputs:
+            build_macos_universal:
+                description: 'Build universal binary for macOS (Apple Silicon + Intel)'
+                required: false
+                type: boolean
+                default: false
             build_macos_aarch64:
                 description: 'Build for macOS aarch64'
                 required: false
@@ -36,8 +41,6 @@ on:
     push:
         tags:
             - 'v*'
-        # branches:
-        #     - 'main'
 
 jobs:
     publish-tauri:
@@ -48,34 +51,45 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - platform: 'macos-latest'
+                    - platform: 'macos-14'
+                      target: 'aarch64-apple-darwin x86_64-apple-darwin'
+                      rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+                      args: '--target universal-apple-darwin'
+                      enabled: ${{ github.event.inputs.build_macos_universal == 'true' }}
+                    - platform: 'macos-14'
                       target: 'aarch64-apple-darwin'
+                      rust_targets: 'aarch64-apple-darwin'
                       args: '--target aarch64-apple-darwin'
                       enabled: ${{ github.event.inputs.build_macos_aarch64 == 'true' }}
-                    - platform: 'macos-latest'
+                    - platform: 'macos-14'
                       target: 'x86_64-apple-darwin'
+                      rust_targets: 'x86_64-apple-darwin'
                       args: '--target x86_64-apple-darwin'
                       enabled: ${{ github.event.inputs.build_macos_x86_64 == 'true' }}
 
                     - platform: 'ubuntu-22.04'
                       target: 'x86_64-unknown-linux-gnu'
+                      rust_targets: 'x86_64-unknown-linux-gnu'
                       args: ''
                       enabled: ${{ github.event.inputs.build_linux_x86_64 == 'true' }}
                     - platform: 'ubuntu-22.04'
                       target: 'aarch64-unknown-linux-gnu'
+                      rust_targets: 'aarch64-unknown-linux-gnu'
                       args: ''
                       enabled: ${{ github.event.inputs.build_linux_aarch64 == 'true' }}
 
                     - platform: 'windows-latest'
                       target: 'x86_64-pc-windows-msvc'
+                      rust_targets: 'x86_64-pc-windows-msvc'
                       args: ''
                       enabled: ${{ github.event.inputs.build_windows_x86_64 == 'true' }}
                     - platform: 'windows-latest'
                       target: 'aarch64-pc-windows-msvc'
+                      rust_targets: 'aarch64-pc-windows-msvc'
                       args: '--target aarch64-pc-windows-msvc'
                       enabled: ${{ github.event.inputs.build_windows_aarch64 == 'true' }}
 
-        runs-on: ${{ matrix.platform }}
+        runs-on: ${{ matrix.enabled && matrix.platform || 'ubuntu-latest' }}
         timeout-minutes: 60
 
         steps:
@@ -108,7 +122,7 @@ jobs:
               if: ${{ matrix.enabled }}
               uses: dtolnay/rust-toolchain@stable
               with:
-                  targets: ${{ matrix.target }}
+                  targets: ${{ matrix.rust_targets }}
 
             - name: Regenerate Icons
               if: ${{ matrix.enabled }}
